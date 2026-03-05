@@ -1,0 +1,64 @@
+## Shared CHARGE model defaults — used across all city configs
+
+# How to normalize Yes/No fields from client data to CHARGE format
+yes_no_normalization:
+  "Power Takeoff (PTO)? Yes/No":
+    "Y": "Yes"
+    "N": "No"
+    null: "No"
+  "Take Home Vehicle (Y/N)":
+    "Y": "Y"
+    "N": "N"
+    null: "N"
+  "Towing (Y/N)":
+    "Y": "Y"
+    "N": "N"
+    null: "N"
+  "High Amount of Idiling (Y/N)":
+    "Y": "Y"
+    "N": "N"
+    null: "N"
+  "High Power Demand?":
+    "Y": "Y"
+    "N": "N"
+    null: "N"
+
+# Default values for missing/null fields
+defaults:
+  "Daily PTO Hours": 0
+  "Dwelling Time (hr)": 12
+
+# CHARGE output column order (must match Data Intake template)
+output_columns:
+  - "ID"
+  - " Vehicle Type"
+  - "Make "
+  - "Model "
+  - "Model Year"
+  - "Daily Mileage"
+  - "Recommended Retirement Year"
+  - "Replacement Make/Model"
+  - "Power Takeoff (PTO)? Yes/No"
+  - "Daily PTO Hours"
+  - "Take Home Vehicle (Y/N)"
+  - "Towing (Y/N)"
+  - "High Amount of Idiling (Y/N)"
+  - "High Power Demand?"
+  - "Dwelling Location (Address)"
+  - "Dwelling Location name"
+  - "Dwelling Time (hr)"
+  - "Owning Department"
+  - "Notes"
+
+# EV Library file (relative to modeling/ root)
+ev_library:
+  file: "internal/EV_Library_Baseline_US_Market_Mar2026_v2.xlsx"
+  sheet: "EV Library"
+  manufacturer_col: "Manufacturer"
+  model_col: "Detailed Model"
+  sub_type_col: "Sub Type"
+
+# CHARGE template (for Data List reference)
+charge_template:
+  file: "to_client/Data_intake_form_City of San Leandro.xlsx"
+  data_list_sheet: "Data List"

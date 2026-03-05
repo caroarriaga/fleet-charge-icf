@@ -1,0 +1,152 @@
+## City of San Leandro — client data parsing config
+
+city_name: "San Leandro"
+
+input:
+  file: "from_client/Data_intake_form_City of San Leandro_filled.xlsx"
+  sheet: "Raw Data"
+
+output:
+  file: "output/CHARGE_input_San_Leandro.xlsx"
+
+# Filter: which rows to include
+filter:
+  column: "Replace with EV?"
+  include_values:
+    - "Y"
+    - "Yes, other"
+
+# Column mapping: client column name → CHARGE column name
+column_mapping:
+  id: "EQ No."
+  equipment_type: "Equipment Type"
+  eq_description: "EQ Description"
+  purchase_year: "Purchase Year"
+  daily_mileage: "Units/day"
+  mileage_units: "Units"
+  retirement_year: "Replacement Year"
+  replacement_ev: "Replacement Make/Model"
+  pto: "Power Takeoff (PTO)? Yes/No"
+  pto_hours: "Daily PTO Hours"
+  take_home: "Take Home Vehicle (Y/N)"
+  towing: "Towing (Y/N)"
+  idling: "High Amount of Idiling (Y/N)"
+  high_power: "High Power Demand?"
+  address: "Address"
+  location_name: "Location"
+  dwelling_time: "Dwelling Time (hr)"
+  department: "Division/Section"
+
+# EV replacement aliases: client name → exact EV Library "Manufacturer - Detailed Model"
+ev_aliases:
+  "Ford Transit EV": "Ford - E-Transit Cargo Van High Roof Long"
+  "Silverado EV": "Chevrolet - Silverado EV 4WT"
+
+# Vehicle type classification rules (applied in order, first match wins)
+# Uses EQ Description and Equipment Type to classify ICE vehicles
+# Only used when EV Library lookup doesn't provide a Vehicle Type
+vehicle_classification:
+  # Sweepers (check before F250 to catch F250 sweeper)
+  - pattern: "SWEEPER|SCHWARZ"
+    fields: ["eq_description"]
+    vehicle_type: "Street Sweeper"
+
+  # Aerial / Bucket trucks
+  - pattern: "AERIAL"
+    fields: ["eq_description"]
+    vehicle_type: "Bucket Truck"
+
+  # Light-Duty Pickups
+  - pattern: "F150"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Light-Duty Pickup"
+
+  - pattern: "F250"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Light-Duty Pickup"
+
+  # Medium-Duty Pickups (F350 non-DRW)
+  - pattern: "F350.*(SRW|SUPERCAB|SUPER CAB)"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Medium-Duty Pickup"
+
+  # F350 DRW or with dump/chipper/box/stake body → vocational
+  - pattern: "F350.*(DRW|DUMP|CHIPPER|BOX|STAKE|STENCIL|COMPACTOR|GRAFFITI)"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Medium-Duty Vocational Truck"
+
+  # F350 generic fallback (standard cab with dump bed etc.)
+  - pattern: "F350"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Medium-Duty Pickup"
+
+  # F450, F550 vocational
+  - pattern: "F450|F550"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Medium-Duty Vocational Truck"
+
+  # F650 crane → straight truck
+  - pattern: "F650"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Heavy Truck - Straight Truck"
+
+  # F750 (aerial already caught above)
+  - pattern: "F750"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Bucket Truck"
+
+  # Transit vans
+  - pattern: "TRANSIT.*CARGO|CARGO.*VAN"
+    fields: ["eq_description"]
+    vehicle_type: "Van - Cargo"
+
+  # Dodge/Ram aerial (already caught by AERIAL rule above, but explicit)
+  - pattern: "RAM.*5500|DODGE.*5500"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Bucket Truck"
+
+  # International MV607 (straight trucks)
+  - pattern: "MV607|INTERNATIONAL.*MV"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Heavy Truck - Straight Truck"
+
+  # International 7400 / HV607 dump trucks
+  - pattern: "7400|HV607|10 WHEEL|3.?AXLE"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Heavy Truck - Dump Truck"
+
+  # Kenworth dump
+  - pattern: "KENWORTH|T370"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Heavy Truck - Dump Truck"
+
+  # Peterbilt
+  - pattern: "PETERBILT|PETERBUILT|PTRBLT"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Heavy Truck - Straight Truck"
+
+  # Freightliner vac/jetter
+  - pattern: "VACTOR|JETTER|108SD"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Heavy Truck - Vac"
+
+  # Freightliner sweeper (caught by SWEEPER above, but explicit)
+  - pattern: "FREIGHTLINER.*M2"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Street Sweeper"
+
+  # Multihog sweeper (caught by SWEEPER above)
+  - pattern: "MULTIHOG"
+    fields: ["eq_description", "equipment_type"]
+    vehicle_type: "Street Sweeper"
+
+  # Non-road equipment
+  - pattern: "FORKLIFT"
+    fields: ["eq_description"]
+    vehicle_type: "Non-Road Equipment"
+    sub_type: "Forklift"
+
+  - pattern: "SCISSOR.?LIFT|PAYLOADER|ELECTRIC CART"
+    fields: ["eq_description"]
+    vehicle_type: "Non-Road Equipment"
+    sub_type: "Other"
