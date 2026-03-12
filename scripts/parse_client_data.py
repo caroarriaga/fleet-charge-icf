@@ -363,20 +363,8 @@ def build_charge_row(client_row, city_cfg, defaults_cfg, ev_library_lookup):
     return charge, flags
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Parse client data for CHARGE model.")
-    parser.add_argument(
-        "--config", required=True, help="Path to city-specific YAML config"
-    )
-    args = parser.parse_args()
-
-    # Determine base directory (modeling/)
-    base_dir = Path(__file__).resolve().parent.parent
-    config_path = base_dir / args.config
-
-    print(f"Loading config: {config_path}")
-    city_cfg, defaults_cfg = load_config(config_path, base_dir)
-
+def run(city_cfg, defaults_cfg, base_dir):
+    """Execute Stage 1: parse client data and write CHARGE_input_*.xlsx."""
     print("Loading EV Library...")
     ev_library_lookup = load_ev_library(defaults_cfg, base_dir)
     print(f"  {len(ev_library_lookup)} EV models loaded")
@@ -390,7 +378,7 @@ def main():
     charge_rows = []
     all_flags = []
 
-    for idx, (_, row) in enumerate(filtered_df.iterrows()):
+    for _, row in filtered_df.iterrows():
         charge_dict, flags = build_charge_row(row, city_cfg, defaults_cfg, ev_library_lookup)
         charge_rows.append(charge_dict)
         all_flags.append(flags)
@@ -422,7 +410,6 @@ def main():
     wb = load_workbook(output_path)
     ws = wb["Data Intake"]
 
-    # Build column index lookup (1-based)
     header_map = {}
     for col_idx in range(1, ws.max_column + 1):
         header_map[ws.cell(row=1, column=col_idx).value] = col_idx
@@ -430,7 +417,7 @@ def main():
     review_count = 0
     assumption_count = 0
     for row_idx, flags in enumerate(all_flags):
-        excel_row = row_idx + 2  # +1 for header, +1 for 1-based
+        excel_row = row_idx + 2
         for col_name, reason in flags.items():
             if col_name in header_map:
                 if str(reason).startswith(ASSUMPTION_PREFIX):
@@ -449,7 +436,6 @@ def main():
     print(f"  Yellow cells (needs review): {review_count}")
     print(f"  Orange cells (assumptions): {assumption_count}")
 
-    # Show classification summary
     if " Vehicle Type" in charge_df.columns:
         print("\nVehicle Type distribution:")
         for vtype, count in charge_df[" Vehicle Type"].value_counts().items():
@@ -458,10 +444,24 @@ def main():
         if blanks:
             print(f"  (unclassified): {blanks}")
 
-    # Show EV replacement summary
     if "Replacement Make/Model" in charge_df.columns:
         matched = charge_df["Replacement Make/Model"].ne("").sum()
         print(f"\nEV replacements resolved: {matched}/{len(charge_df)}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Parse client data for CHARGE model.")
+    parser.add_argument(
+        "--config", required=True, help="Path to city-specific YAML config"
+    )
+    args = parser.parse_args()
+
+    base_dir = Path(__file__).resolve().parent.parent
+    config_path = base_dir / args.config
+
+    print(f"Loading config: {config_path}")
+    city_cfg, defaults_cfg = load_config(config_path, base_dir)
+    run(city_cfg, defaults_cfg, base_dir)
 
 
 if __name__ == "__main__":
